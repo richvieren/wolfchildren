@@ -49,5 +49,5 @@ export function markup(copy, settings = {}) {
     <p class="hsg-ok" data-signup-success="" hidden>${COPY.success}</p>
   </div>
 </div>
-<script src="${JS}" defer></script></section>`;
+<script type="module" src="${JS}"></script></section>`;
 }

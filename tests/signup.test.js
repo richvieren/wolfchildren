@@ -4,7 +4,7 @@
 import { test } from 'node:test';
 import assert from 'node:assert/strict';
 import { signup, LOOPS, COPY } from '../src/lib/signup.mjs';
-import { wireSignup } from '../assets/js/signup.js';
+import { wireSignup, readTouch } from '../assets/js/signup.js';
 import { createDocument } from './helpers/dom-stub.js';
 
 const html = String(signup({ heading: 'The 2027 moon calendar' }));
@@ -68,4 +68,44 @@ test('a 429 and a failure each get a sentence, and the form stays', async () => 
     assert.equal(success.hidden, true);
     assert.equal(button.disabled, false);
   }
+});
+
+// First-touch attribution (2026-11-30): the Loops "source" says who sent the person.
+function memoryStore() { const m = {}; return { getItem: (k) => (k in m ? m[k] : null), setItem: (k, v) => { m[k] = v; } }; }
+const at = (referrer, search = '') => ({ doc: { referrer }, win: { location: { hostname: 'wolfchildren.co', search } }, store: memoryStore() });
+
+test('readTouch records the referrer host only, never the full URL', () => {
+  assert.equal(readTouch(at('https://www.threads.com/@someone/post/ABC123?x=1')), 'via threads.com');
+});
+
+test('readTouch records utm tags and a direct visit', () => {
+  assert.equal(readTouch(at('', '?utm_source=ig&utm_campaign=bio')), 'direct or hidden referrer | utm_source=ig | utm_campaign=bio');
+});
+
+test('readTouch ignores a referrer from the site itself', () => {
+  assert.equal(readTouch(at('https://wolfchildren.co/portal/')), 'direct or hidden referrer');
+});
+
+test('readTouch keeps the FIRST touch: a later visit does not overwrite it', () => {
+  const ctx = at('https://news.ycombinator.com/');
+  assert.equal(readTouch(ctx), 'via news.ycombinator.com');
+  ctx.doc.referrer = 'https://www.google.com/';
+  assert.equal(readTouch(ctx), 'via news.ycombinator.com');
+});
+
+test('the submitted source carries the touch; a form without a source field is untouched', async () => {
+  const withSource = mounted();
+  const hidden = createDocument().createElement('input');
+  hidden.name = 'source'; hidden.value = 'wolfchildren.co homepage'; hidden.setAttribute('name', 'source');
+  withSource.form.append(hidden);
+  const calls = [];
+  const ok = async (u, init) => { calls.push(init.body); return { ok: true, status: 200, json: async () => ({ success: true }) }; };
+  wireSignup(withSource.form, { touch: 'via threads.com', fetchFn: ok });
+  await Promise.all(withSource.form.dispatchEvent('submit'));
+  assert.equal(new URLSearchParams(calls[0]).get('source'), 'wolfchildren.co homepage | via threads.com');
+
+  const plain = mounted();
+  wireSignup(plain.form, { touch: 'via threads.com', fetchFn: ok });
+  await Promise.all(plain.form.dispatchEvent('submit'));
+  assert.equal(calls[1], 'userGroup=moon-calendar-en&email=p%40example.com');
 });
