@@ -162,3 +162,11 @@ test('the noscript fallback uses no inline style', () => {
 test('the committed portal pages exist where the test looked', () => {
   for (const rel of portalPages) assert.ok(existsSync(join(ROOT, rel)), rel);
 });
+
+// 2026-11-30: Google Analytics 4 rides in the same file, so every page that has the Meta
+// pixel has it too. One loader, one container id.
+test('pixel.js loads the Google tag once, from the wolfchildren.co property container', () => {
+  assert.equal(PIXEL.split('GTM-W5HC7FVM').length - 1, 1, 'container id appears exactly once');
+  assert.ok(PIXEL.includes('https://www.googletagmanager.com/gtm.js?id='), 'loader source');
+  assert.ok(PIXEL.includes("gtag('js', new Date())"), 'gtag initialised');
+});
