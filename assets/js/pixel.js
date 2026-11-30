@@ -18,15 +18,16 @@ fbq('init', '1622703732974632');
 fbq('track', 'PageView');
 
 // Google Analytics 4, property "wolfchildren.co" (account AOOA, richard@aooa.tv), stream
-// 16448662111. Richard, 2026-11-30: 100+ signups in 24 hours and no way to see where they came
-// from. This is Google's own install snippet for the stream, kept here so it loads on every page
-// that already loads this file.
+// 16448662111, Measurement ID G-J8ERB8438R. Richard, 2026-11-30: 100+ signups in 24 hours and no
+// way to see where they came from. Standard gtag.js. (The container-style snippet that the GA
+// console offered never initialised in a real browser: no gtm.start event, no hit.)
 window.dataLayer = window.dataLayer || [];
 function gtag() { window.dataLayer.push(arguments); }
 gtag('js', new Date());
+gtag('config', 'G-J8ERB8438R');
 (function () {
   var g = document.createElement('script');
   g.async = true;
-  g.src = 'https://www.googletagmanager.com/gtm.js?id=GTM-W5HC7FVM';
+  g.src = 'https://www.googletagmanager.com/gtag/js?id=G-J8ERB8438R';
   document.head.appendChild(g);
 })();
