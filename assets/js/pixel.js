@@ -19,8 +19,9 @@ fbq('track', 'PageView');
 
 // Google Analytics 4, property "wolfchildren.co" (account AOOA, richard@aooa.tv), stream
 // 16448662111, Measurement ID G-J8ERB8438R. Richard, 2026-11-30: 100+ signups in 24 hours and no
-// way to see where they came from. Standard gtag.js. (The container-style snippet that the GA
-// console offered never initialised in a real browser: no gtm.start event, no hit.)
+// way to see where they came from. Standard gtag.js with the Measurement ID. (The GA console
+// offered a container-style snippet first. It could not be tested in Richard's Chrome, where
+// uBlock Origin stubs Google's tag files, so the standard documented gtag.js was used instead.)
 window.dataLayer = window.dataLayer || [];
 function gtag() { window.dataLayer.push(arguments); }
 gtag('js', new Date());
