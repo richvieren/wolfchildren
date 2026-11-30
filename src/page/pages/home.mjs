@@ -7,6 +7,8 @@ export default {
   url: '.',
   title: 'Wolf Children',
   titleSuffix: '',
+  // Google Search Console ownership (property https://wolfchildren.co/, account richard@aooa.tv, 2026-11-30)
+  googleSiteVerification: 'LQHAxNiwrI9V-ieZlPD4JcFmrhyCSJ06AdLHX6hu8EI',
   // the link preview on social: 1200x630, Richard's own file, never cropped
   og: {
     title: 'Wolf Children',

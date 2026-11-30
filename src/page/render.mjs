@@ -121,7 +121,8 @@ export async function render(config) {
 <meta name="viewport" content="width=device-width, initial-scale=1">
 <meta name="robots" content="noindex, nofollow">
 <meta name="wc-variant" content="${config.id}">
-${config.og ? `<meta property="og:type" content="website">
+${config.googleSiteVerification ? `<meta name="google-site-verification" content="${config.googleSiteVerification}">
+` : ''}${config.og ? `<meta property="og:type" content="website">
 <meta property="og:site_name" content="Wolf Children">
 <meta property="og:title" content="${config.og.title}">
 <meta property="og:description" content="${config.og.description}">
