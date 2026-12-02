@@ -43,16 +43,20 @@ export function wireSignup(form, { fetchFn = fetch, touch = '' } = {}) {
   const button = form.querySelector('button[type="submit"]');
   form.addEventListener('submit', async (event) => {
     event.preventDefault();
-    const body = new URLSearchParams();
-    for (const el of form.querySelectorAll('input[name]')) body.set(el.name, el.value);
-    if (touch && body.has('source')) body.set('source', `${body.get('source')} | ${touch}`);
+    // 2026-12-02: the form posts to our own API (POST /v1/signup), which checks the
+    // Cloudflare Turnstile token on the server and then passes the address to Loops.
+    // Turnstile adds the hidden `cf-turnstile-response` input to the form itself.
+    const fields = {};
+    for (const el of form.querySelectorAll('input[name]')) fields[el.name] = el.value;
+    const payload = { email: fields.email || '', token: fields['cf-turnstile-response'] || '', source: fields.source || '' };
+    if (touch && 'source' in fields) payload.source = `${fields.source} | ${touch}`;
     status.textContent = COPY.sending;
     button.disabled = true;
     try {
       const res = await fetchFn(form.action, {
         method: 'POST',
-        headers: { 'Content-Type': 'application/x-www-form-urlencoded' },
-        body: body.toString(),
+        headers: { 'Content-Type': 'application/json' },
+        body: JSON.stringify(payload),
       });
       let data = {};
       try { data = await res.json(); } catch { data = {}; }
@@ -69,6 +73,8 @@ export function wireSignup(form, { fetchFn = fetch, touch = '' } = {}) {
       status.textContent = COPY.failed;
     } finally {
       button.disabled = false;
+      // A Turnstile token works once. After any answer, ask for a fresh one.
+      try { if (!form.hidden && typeof window !== 'undefined' && window.turnstile) window.turnstile.reset(); } catch { /* widget not loaded */ }
     }
   });
 }

@@ -3,7 +3,7 @@
 // (it finds the form by its data- attributes). Gate: docs/loops-signup-form.md.
 import { readFileSync } from 'node:fs';
 import { createHash } from 'node:crypto';
-import { LOOPS, COPY } from '../../lib/signup.mjs';
+import { LOOPS, COPY, SIGNUP_API, TURNSTILE } from '../../lib/signup.mjs';
 
 export const id = 'home-signup';
 
@@ -38,16 +38,17 @@ export function markup(copy, settings = {}) {
     <p class="hsg-eyebrow">${copy.eyebrow}</p>
     <h2 class="hsg-h">${copy.heading}</h2>
     <p class="hsg-sub">${copy.sub}</p>
-    <form method="POST" action="${LOOPS.endpoint}" data-signup="">
-      <input type="hidden" name="userGroup" value="${LOOPS.userGroup}">
+    <form method="POST" action="${SIGNUP_API}" data-signup="">
       <input type="hidden" name="source" value="${LOOPS.source}">
       <label for="signup-email">Email address</label>
       <input type="email" id="signup-email" name="email" autocomplete="email" inputmode="email" required>
+      <div class="cf-turnstile" data-sitekey="${TURNSTILE.siteKey}"></div>
       <button type="submit" class="wc-cta">${COPY.button}</button>
     </form>
     <p class="hsg-status" data-signup-status="" aria-live="polite"></p>
     <p class="hsg-ok" data-signup-success="" hidden>${COPY.success}</p>
   </div>
 </div>
+<script src="${TURNSTILE.script}" async defer></script>
 <script type="module" src="${JS}"></script></section>`;
 }

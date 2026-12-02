@@ -3,15 +3,17 @@
 // fetches no external font, and handles Loops' three answers.
 import { test } from 'node:test';
 import assert from 'node:assert/strict';
-import { signup, LOOPS, COPY } from '../src/lib/signup.mjs';
+import { signup, LOOPS, COPY, SIGNUP_API, TURNSTILE } from '../src/lib/signup.mjs';
 import { wireSignup, readTouch } from '../assets/js/signup.js';
 import { createDocument } from './helpers/dom-stub.js';
 
 const html = String(signup({ heading: 'The 2027 moon calendar' }));
 
-test('the form posts to the Loops endpoint with the user group and the source', () => {
-  assert.match(html, /action="https:\/\/app\.loops\.so\/api\/newsletter-form\/cmtvjqaud00wt0jyxzp5aaehs"/);
-  assert.match(html, /name="userGroup" value="moon-calendar-en"/);
+test('the form posts to our API, carries the Turnstile widget, and never exposes the Loops address or user group', () => {
+  assert.equal(SIGNUP_API, 'https://api.wolfchildren.co/v1/signup');
+  assert.ok(html.includes(`action="${SIGNUP_API}"`));
+  assert.ok(html.includes(`class="cf-turnstile" data-sitekey="${TURNSTILE.siteKey}"`));
+  assert.ok(!html.includes('app.loops.so') && !html.includes('userGroup'), 'the browser form must not name Loops');
   assert.match(html, /name="source" value="wolfchildren\.co homepage"/);
   assert.match(html, /name="email"[^>]*required/);
   assert.equal(LOOPS.formId, 'cmtvjqaud00wt0jyxzp5aaehs');
@@ -31,11 +33,11 @@ function mounted() {
   const doc = createDocument();
   const section = doc.createElement('section');
   const form = doc.createElement('form');
-  form.setAttribute('action', LOOPS.endpoint); form.action = LOOPS.endpoint;
-  const group = doc.createElement('input'); group.name = 'userGroup'; group.value = LOOPS.userGroup; group.setAttribute('name', 'userGroup');
+  form.setAttribute('action', SIGNUP_API); form.action = SIGNUP_API;
+  const token = doc.createElement('input'); token.name = 'cf-turnstile-response'; token.value = 'tok123'; token.setAttribute('name', 'cf-turnstile-response');
   const email = doc.createElement('input'); email.name = 'email'; email.value = 'p@example.com'; email.setAttribute('name', 'email');
   const button = doc.createElement('button'); button.type = 'submit'; button.setAttribute('type', 'submit');
-  form.append(group, email, button);
+  form.append(token, email, button);
   const status = doc.createElement('p'); status.setAttribute('data-signup-status', '');
   const success = doc.createElement('p'); success.setAttribute('data-signup-success', ''); success.hidden = true;
   section.append(form, status, success);
@@ -47,9 +49,9 @@ test('a 200 {success:true} hides the form and shows the success line', async () 
   const calls = [];
   wireSignup(form, { fetchFn: async (url, init) => { calls.push({ url, init }); return { ok: true, status: 200, json: async () => ({ success: true }) }; } });
   await Promise.all(form.dispatchEvent('submit'));
-  assert.equal(calls[0].url, LOOPS.endpoint);
-  assert.equal(calls[0].init.headers['Content-Type'], 'application/x-www-form-urlencoded');
-  assert.equal(calls[0].init.body, 'userGroup=moon-calendar-en&email=p%40example.com');
+  assert.equal(calls[0].url, SIGNUP_API);
+  assert.equal(calls[0].init.headers['Content-Type'], 'application/json');
+  assert.deepEqual(JSON.parse(calls[0].init.body), { email: 'p@example.com', token: 'tok123', source: '' });
   assert.equal(form.hidden, true);
   assert.equal(success.hidden, false);
   assert.equal(status.textContent, '');
@@ -102,10 +104,10 @@ test('the submitted source carries the touch; a form without a source field is u
   const ok = async (u, init) => { calls.push(init.body); return { ok: true, status: 200, json: async () => ({ success: true }) }; };
   wireSignup(withSource.form, { touch: 'via threads.com', fetchFn: ok });
   await Promise.all(withSource.form.dispatchEvent('submit'));
-  assert.equal(new URLSearchParams(calls[0]).get('source'), 'wolfchildren.co homepage | via threads.com');
+  assert.equal(JSON.parse(calls[0]).source, 'wolfchildren.co homepage | via threads.com');
 
   const plain = mounted();
   wireSignup(plain.form, { touch: 'via threads.com', fetchFn: ok });
   await Promise.all(plain.form.dispatchEvent('submit'));
-  assert.equal(calls[1], 'userGroup=moon-calendar-en&email=p%40example.com');
+  assert.equal(JSON.parse(calls[1]).source, '');
 });
